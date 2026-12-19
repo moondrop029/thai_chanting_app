@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="สวดมนต์">
+    <meta name="theme-color" content="#FDFBF7">
+    <title>สวดมนต์เจริญสติ - Thai Chanting Counter</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Google Fonts: Noto Serif Thai และ Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        serif: ['Noto Serif Thai', 'serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EC',
+                            200: '#EFE6D5',
+                            300: '#E2D3B8',
+                        },
+                        gold: {
+                            300: '#E5C687',
+                            400: '#D4AF37',
+                            500: '#B89228',
+                            600: '#9A781E',
+                            700: '#7C5F15',
+                        },
+                        earth: {
+                            600: '#6E5B4B',
+                            700: '#524336',
+                            800: '#3D3127',
+                            900: '#2A211A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* สไตล์เสริมสำหรับพื้นหลังลวดลายบางๆ และแอนิเมชัน */
+        body {
+            background-color: #FDFBF7;
+            background-image: radial-gradient(#E2D3B8 0.7px, transparent 0.7px);
+            background-size: 24px 24px;
+            color: #3D3127;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* รองรับ Safe Area Insets สำหรับ iPhone (Dynamic Island / รอยบาก และ Home Indicator) */
+        .safe-top {
+            padding-top: max(0.5rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+        .main-bottom-space {
+            padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+        }
+
+        /* ซ่อน Scrollbar แนวนอนสำหรับแท็บเมนูบนมือถือ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* แอนิเมชันเมื่อกดปุ่มนับรอบ */
+        @keyframes ripple-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.96); }
+            100% { transform: scale(1); }
+        }
+        .btn-tap:active {
+            animation: ripple-pulse 0.15s ease-out;
+        }
+
+        /* แอนิเมชันเปิด Modal */
+        @keyframes modal-pop {
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modal-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* แสงเรืองรองของปุ่มทอง */
+        .gold-glow {
+            box-shadow: 0 8px 25px -5px rgba(184, 146, 40, 0.45), 0 4px 10px -4px rgba(184, 146, 40, 0.3);
+        }
+        .gold-glow:active {
+            box-shadow: 0 2px 10px -2px rgba(184, 146, 40, 0.5);
+        }
+
+        /* ปรับปรุงการอ่านบทสวด */
+        .chant-content {
+            transition: font-size 0.2s ease;
+            line-height: 2.05;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col font-sans overflow-x-hidden selection:bg-gold-300 selection:text-earth-900">
+
+    <!-- ส่วนหัวของแอพพลิเคชั่น (Header) รองรับ Safe Area ด้านบน -->
+    <header class="bg-cream-50/92 backdrop-blur-md border-b border-cream-200 sticky top-0 z-30 shadow-sm safe-top">
+        <div class="max-w-md mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <!-- ไอคอนดอกบัว SVG สไตล์มินิมอล -->
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-gold-300 to-gold-500 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22c4-2 8-6 8-12 0-2-1-4-3-5-1 2-3 4-5 5-2-1-4-3-5-5-2 1-3 3-3 5 0 6 4 10 8 12z"/>
+                        <path d="M12 22V10"/>
+                        <path d="M12 10c2-2 3-5 0-8-3 3-2 6 0 8z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-serif text-base font-bold text-earth-800 leading-tight truncate">สวดมนต์เจริญสติ</h1>
+                    <p class="text-[10px] text-earth-600 leading-tight truncate">Thai Chanting Counter</p>
+                </div>
+            </div>
+
+            <!-- เครื่องมือด้านขวา: ปรับขนาดตัวอักษร และ ปุ่มเปิด/ปิดเสียง -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- ปุ่มปรับขนาดตัวอักษร ก- / ก+ -->
+                <div class="flex items-center bg-cream-100 border border-cream-200 rounded-full p-0.5 shadow-inner">
+                    <button id="btn-font-dec" onclick="changeFontSize(-2)" title="ลดขนาดตัวอักษร"
+                        class="px-2 py-1 text-xs font-semibold text-earth-700 hover:bg-cream-200 hover:text-earth-900 rounded-full transition-colors">
+                        ก-
+                    </button>
+                    <span class="w-px h-3.5 bg-cream-300"></span>
+                    <button id="btn-font-inc" onclick="changeFontSize(2)" title="เพิ่มขนาดตัวอักษร"
+                        class="px-2 py-1 text-xs font-bold text-earth-700 hover:bg-cream-200 hover:text-earth-900 rounded-full transition-colors">
+                        ก+
+                    </button>
+                </div>
+                <!-- ปุ่มเปิด-ปิดเสียงระฆัง -->
+                <button id="btn-sound" onclick="toggleSound()" title="เปิด/ปิดเสียงระฆัง" aria-label="เปิดหรือปิดเสียงระฆัง"
+                    class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gold-300/25 border border-gold-400/60 text-gold-700 hover:bg-gold-300/40 transition-all shadow-sm font-medium text-[11px] cursor-pointer">
+                    <svg id="icon-sound-on" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <span id="label-sound">เปิดเสียงระฆัง</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- เมนูเลือกบทสวดมนต์ (3 บรรทัด: 2 คอลัมน์ x 3 แถว กว้างขึ้น กดง่ายบนจอ iPhone) -->
+        <nav class="max-w-md mx-auto px-3 pb-2.5">
+            <div id="chant-tabs" class="grid grid-cols-2 gap-1.5">
+                <!-- สร้างปุ่มแท็บด้วย JavaScript -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- เนื้อหาหลัก (Main Content) จัดกึ่งกลางพอดีจอ iPhone -->
+    <main class="flex-1 max-w-md w-full mx-auto px-3 pt-3.5 main-bottom-space">
+        
+        <!-- การ์ดตั้งค่าจำนวนรอบเป้าหมาย -->
+        <section class="bg-cream-50 border border-cream-200 rounded-2xl p-3.5 mb-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <svg class="w-4 h-4 text-gold-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <h2 class="font-semibold text-earth-800 text-sm truncate">จำนวนรอบเป้าหมาย</h2>
+                </div>
+                
+                <!-- ช่องกรอกจำนวนรอบเอง (ใช้ text-base 16px ป้องกัน iOS Safari ซูมหน้าจออัตโนมัติ) -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <label for="custom-target" class="text-xs text-earth-600">กำหนด:</label>
+                    <input type="number" id="custom-target" inputmode="numeric" min="1" max="10000" value="9"
+                        onchange="setTargetFromInput(this.value)"
+                        class="w-16 px-2 py-1 text-center text-base font-semibold text-earth-800 bg-white border border-cream-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold-400">
+                    <span class="text-xs text-earth-600">รอบ</span>
+                </div>
+            </div>
+
+            <!-- ปุ่มลัดเลือกจำนวนรอบมาตรฐาน -->
+            <div class="grid grid-cols-6 gap-1.5" id="preset-buttons">
+                <button onclick="setTarget(3)" data-val="3" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">3 จบ</button>
+                <button onclick="setTarget(5)" data-val="5" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">5 จบ</button>
+                <button onclick="setTarget(9)" data-val="9" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">9 จบ</button>
+                <button onclick="setTarget(12)" data-val="12" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">12 จบ</button>
+                <button onclick="setTarget(21)" data-val="21" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">21 จบ</button>
+                <button onclick="setTarget(108)" data-val="108" class="preset-btn py-1.5 rounded-xl text-xs font-medium border transition-all text-center">108</button>
+            </div>
+
+            <!-- ปุ่มลัดตามกำลังวัน (แสดงเฉพาะบทที่ 2: คาถาพระฉิมพลี) -->
+            <div id="birthday-presets-container" class="hidden mt-3.5 pt-3 border-t border-cream-200">
+                <div class="flex flex-col gap-0.5 mb-2.5">
+                    <p class="text-xs font-semibold text-gold-700 flex items-center gap-1">
+                        <span>✨</span> เลือกจำนวนจบตามกำลังวัน (พระสีวลี)
+                    </p>
+                    <span id="selected-day-hint" class="text-[11px] text-earth-600">แตะเลือกวันเพื่อตั้งรอบและเริ่มนับใหม่</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5" id="birthday-buttons">
+                    <button onclick="selectBirthdayPreset('sunday', 6, 'วันอาทิตย์')" data-day="sunday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-200 shrink-0"></span>วันอาทิตย์</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">6 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('monday', 15, 'วันจันทร์')" data-day="monday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200 shrink-0"></span>วันจันทร์</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">15 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('tuesday', 8, 'วันอังคาร')" data-day="tuesday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-pink-400 ring-2 ring-pink-200 shrink-0"></span>วันอังคาร</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">8 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('wednesday_day', 17, 'วันพุธ (กลางวัน)')" data-day="wednesday_day"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 shrink-0"></span>พุธ(กลางวัน)</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">17 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('wednesday_night', 12, 'วันพุธ (กลางคืน)')" data-day="wednesday_night"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-teal-800 ring-2 ring-teal-200 shrink-0"></span>พุธ(กลางคืน)</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">12 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('thursday', 19, 'วันพฤหัสบดี')" data-day="thursday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 ring-2 ring-orange-200 shrink-0"></span>วันพฤหัสบดี</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">19 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('friday', 21, 'วันศุกร์')" data-day="friday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-sky-200 shrink-0"></span>วันศุกร์</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">21 จบ</span>
+                    </button>
+                    <button onclick="selectBirthdayPreset('saturday', 10, 'วันเสาร์')" data-day="saturday"
+                        class="bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm">
+                        <span class="flex items-center gap-1.5 font-medium truncate"><span class="w-2.5 h-2.5 rounded-full bg-purple-600 ring-2 ring-purple-200 shrink-0"></span>วันเสาร์</span>
+                        <span class="font-bold text-gold-700 bday-badge shrink-0">10 จบ</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- การ์ดแสดงบทสวดมนต์ -->
+        <article class="bg-cream-50 border border-cream-200 rounded-2xl p-4 shadow-sm relative overflow-hidden">
+            <!-- ลายประดับมุมทองบางๆ -->
+            <div class="w-full h-1.5 bg-gradient-to-r from-cream-200 via-gold-400 to-cream-200 absolute top-0 left-0"></div>
+            
+            <div class="text-center mb-4 pt-1">
+                <div class="inline-block px-2.5 py-0.5 rounded-full bg-cream-100 border border-cream-200 text-gold-700 text-[11px] font-medium mb-2">
+                    บทสวดที่ <span id="chant-number">1</span> / 6
+                </div>
+                <h2 id="chant-title" class="font-serif text-xl font-bold text-earth-900 leading-snug">
+                    <!-- ชื่อบทสวด -->
+                </h2>
+                <div class="w-16 h-0.5 bg-gold-400/70 mx-auto mt-2.5 rounded-full"></div>
+            </div>
+
+            <!-- เนื้อหาบทสวดมนต์ -->
+            <div id="chant-text" class="chant-content font-serif text-earth-800 text-center whitespace-pre-line break-words mx-auto" style="font-size: 19px;">
+                <!-- เนื้อหาบทสวด -->
+            </div>
+
+            <!-- เครื่องหมายจบด้านล่าง -->
+            <div class="mt-6 pt-3 border-t border-cream-200/70 text-center">
+                <span class="text-gold-600/80 text-xs font-serif">❖ ❖ ❖</span>
+            </div>
+        </article>
+    </main>
+
+    <!-- แถบควบคุมนับรอบด้านล่างแบบ Sticky Bottom Bar รองรับ Home Indicator ของ iPhone -->
+    <div class="fixed bottom-0 left-0 right-0 bg-cream-50/95 backdrop-blur-md border-t border-cream-300 shadow-[0_-8px_25px_-5px_rgba(61,49,39,0.08)] z-40 safe-bottom">
+        <div class="max-w-md mx-auto px-3 pt-2.5">
+            
+            <!-- แถบแสดงความคืบหน้า (Progress Bar) และตัวเลขรอบ -->
+            <div class="flex items-center justify-between text-xs font-medium text-earth-700 mb-1.5">
+                <span id="status-text" class="truncate pr-2">กำลังสวด...</span>
+                <span class="font-bold text-earth-900 shrink-0">
+                    <span id="current-count" class="text-gold-600 text-base">0</span> / <span id="target-count">9</span> รอบ
+                </span>
+            </div>
+            <div class="w-full h-2 bg-cream-200 rounded-full overflow-hidden mb-2.5 shadow-inner">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-400 to-gold-500 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+            </div>
+
+            <!-- กลุ่มปุ่มกดนับรอบ พอดีนิ้วโป้ง -->
+            <div class="flex items-center gap-2">
+                <!-- ปุ่ม -1 -->
+                <button onclick="decrementCount()" title="ลดจำนวนรอบ 1 รอบ"
+                    class="btn-tap px-3.5 py-3 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-earth-700 font-bold text-base transition-colors shrink-0">
+                    -1
+                </button>
+
+                <!-- ปุ่มหลัก +1 นับรอบ -->
+                <button onclick="incrementCount()" id="btn-increment"
+                    class="btn-tap flex-1 py-3 rounded-2xl bg-gradient-to-b from-gold-400 to-gold-500 hover:from-gold-500 hover:to-gold-600 text-white font-bold text-lg gold-glow transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>นับรอบ (+1)</span>
+                </button>
+
+                <!-- ปุ่มไปบทถัดไป (แสดงแทนปุ่ม +1 เมื่อสวดครบตามเป้าหมายแล้ว) -->
+                <button onclick="goToNextChant()" id="btn-next-chant-bar"
+                    class="btn-tap hidden flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all items-center justify-center gap-1 cursor-pointer px-2.5 text-center">
+                    <span id="btn-next-chant-bar-text" class="truncate">ไปบทถัดไป →</span>
+                </button>
+
+                <!-- ปุ่มรีเซ็ต -->
+                <button onclick="resetCount()" title="รีเซ็ตจำนวนรอบเป็น 0"
+                    class="btn-tap px-3 py-3 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-earth-700 font-medium text-xs transition-colors flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal แสดงความยินดีเมื่อสวดครบตามเป้าหมาย -->
+    <div id="complete-modal" class="fixed inset-0 bg-earth-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-cream-50 border-2 border-gold-300 rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl modal-animate">
+            <!-- ไอคอนแสงทอง -->
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-gold-300 to-gold-500 flex items-center justify-center text-white shadow-lg">
+                <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22c4-2 8-6 8-12 0-2-1-4-3-5-1 2-3 4-5 5-2-1-4-3-5-5-2 1-3 3-3 5 0 6 4 10 8 12z"/>
+                    <path d="M12 22V10"/>
+                </svg>
+            </div>
+            
+            <h3 class="font-serif text-3xl font-bold text-gold-600 mb-2">สาธุ 🙏</h3>
+            <p class="text-earth-800 font-medium text-lg mb-1">สวดครบเป้าหมายแล้ว</p>
+            <p id="modal-summary" class="text-sm text-earth-600 mb-6">
+                บทพระคาถามหาจักรพรรดิ จำนวน 9 รอบ
+            </p>
+
+            <div class="flex flex-col gap-2.5">
+                <button onclick="nextChantFromModal()" id="btn-next-chant-modal"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 text-white font-bold shadow-md shadow-emerald-600/25 transition-all text-sm sm:text-base">
+                    ไปบทถัดไป →
+                </button>
+                <button onclick="restartFromModal()"
+                    class="w-full py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-500 hover:to-gold-600 text-white font-bold shadow-sm transition-all">
+                    เริ่มสวดบทนี้อีกครั้ง
+                </button>
+                <button onclick="closeModal()"
+                    class="w-full py-2 text-sm text-earth-600 hover:text-earth-900 transition-colors">
+                    ปิดหน้าต่างนี้
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลบทสวดมนต์ทั้ง 6 บท
+        const chants = [
+            {
+                id: 1,
+                shortTitle: "มหาจักรพรรดิ",
+                title: "บทพระคาถามหาจักรพรรดิ",
+                hasBirthdayPresets: false,
+                defaultTarget: 9,
+                content: `นโม พุทธายะ
+พระพุทธะไตรรัตนญาณ
+มณีนพรัตน์
+สีสะหัสสะ สุธรรมา
+พุทโธ ธัมโม สังโฆ
+ยะ-ธา-พุท-โม-นะ
+พุทธะบูชา ธัมมะบูชา
+สังฆะบูชา
+อัคคีทานัง วะรังคันธัง
+สีวะลี จะ มะหาเถรัง
+อะหัง วันทามิ ทูระโต
+อะหัง วันทามิ ธาตุโย
+อะหัง วันทามิ สัพพะโส
+พุทธะ ธัมมะ สังฆะ ปูเชมิ`
+            },
+            {
+                id: 2,
+                shortTitle: "พระฉิมพลี (สีวลี)",
+                title: "คาถาพระฉิมพลี (คาถาพระสีวลี)",
+                hasBirthdayPresets: true,
+                defaultTarget: 9,
+                content: `นะโม ตัสสะ ภะคะวะโต อะระหะโต สัมมา สัมพุทธัสสะ (3 จบ)
+นะชาลีติ ฉิมพาลี จะ มหาเถโร
+สุวรรณะมามา โภชนะมามา วัตถุวัตถามามา
+พลาพลังมามา โภคะมามา มหาลาโภมามา
+สัพเพชะนา พหูชะนา ภวันตุเม`
+            },
+            {
+                id: 3,
+                shortTitle: "โพชฌังคะปะริตตัง",
+                title: "โพชฌังคะปะริตตัง",
+                hasBirthdayPresets: false,
+                defaultTarget: 3,
+                content: `โพชฌังโค สะติสังขาโต ธัมมานัง วิจะโย ตะถา
+วิริยัมปีติปัสสัทธิ โพชฌังคา จะ ตะถาปะเร
+สะมาธุเปกขะโพชฌังคา สัตเตเต สัพพะทัสสินา
+มุนินา สัมมะทักขาตา ภาวิตา พะหุลีกะตา
+สังวัตตันติ อะภิญญายะ นิพพานายะ จะ โพธิยา
+เอเตนะ สัจจะวัชเชนะ โสตถิ เต โหตุ สัพพะทา ฯ
+เอกัส๎มิง สะมะเย นาโถ โมคคัลลานัญจะ กัสสะปัง
+คิลาเน ทุกขิเต ทิสวา โพชฌังเค สัตตะ เทสะยิ
+เต จะ ตัง อะภินันทิตวาโรคา มุจจิงสุ ตังขะเณ
+เอเตนะ สัจจะวัชเชนะ โสตถิ เต โหตุ สัพพะทา ฯ
+เอกะทา ธัมมะราชาปิ เคลัญเญนาภิปีฬิโต
+จุนทัตเถเรนะ ตัญเญวะ ภะณาเปต๎วานะ สาทะรัง
+สัมโมทิต๎วา จะ อาพาธา ตัมหา วุฏฐาสิ ฐานะโส
+เอเตนะ สัจจะวัชเชนะ โสตถิ เต โหตุ สัพพะทา ฯ
+ปะหีนา เต จะ อาพาธา ติณณันนัมปิ มะเหสินัง
+มัคคาหะตะกิเลสา วะ ปัตตานุปปัตติธัมมะตัง
+เอเตนะ สัจจะวัชเชนะ โสตถิ เต โหตุ สัพพะทา ฯ`
+            },
+            {
+                id: 4,
+                shortTitle: "คาถาเรียกเงิน ลพ.ปาน",
+                title: "คาถาเรียกเงิน หลวงพ่อปาน",
+                hasBirthdayPresets: false,
+                defaultTarget: 9,
+                content: `พุทธะ มะอะอุ นะโมพุทธายะ
+วิระทะโย วิระโคนายัง วิระหิงสา วิระทาสี วิระทาสา
+วิระอิตถิโย พุทธัสสะ มาณีมามะ พุทธัสสะ สะวาโหมฯ`
+            },
+            {
+                id: 5,
+                shortTitle: "มงกุฎพระพุทธเจ้า",
+                title: "คาถามงกุฎพระพุทธเจ้า",
+                hasBirthdayPresets: false,
+                defaultTarget: 9,
+                content: `อิติปิโส วิเสเสอิ อิเสเส พุทธะนาเมอิ อิเมนา พุทธะตังโสอิ อิโสตัง พุทธะปิติอิ`
+            },
+            {
+                id: 6,
+                shortTitle: "กรณียเมตตสูตร",
+                title: "กรณียเมตตสูตร",
+                hasBirthdayPresets: false,
+                defaultTarget: 3,
+                content: `กะระณียะมัตถะกุสะเลนะ, ยันตัง สันตัง ปะทัง อะภิสะเมจจะ, สักโก อุชู จะ สุหุชู จะ, สุวะโจ จัสสะ มุทุ อะนะติมานี
+สันตุสสะโก จะ สุภะโร จะ, อัปปะกิจโจ จะ สัลละหุกะวุตติ, สันตินทริโย จะ นิปะโก จะ, อัปปะคัพโภ กุเลสุ อะนะนุคิทโธ
+นะ จะ ขุททัง สะมาจะเร กิญจิ, เยนะ วิญญู ปะเร อุปะวะเทยยุง, สุขิโน วา เขมิโน โหนตุ, สัพเพ สัตตา ภะวันตุ สุขิตัตตา
+เย เกจิ ปาณะภูตัตถิ, ตะสา วา ถาวะรา วา อะนะวะเสสา, ทีฆา วา เย มะหันตา วา, มัชฌิมา รัสสะกา อะณุกะถูลา
+ทิฏฐา วา เย จะ อะทิฏฐา, เย จะ ทูเร วะสันติ อะวิทูเร, ภูตา วา สัมภะเวสี วา, สัพเพ สัตตา ภะวันตุ สุขิตัตตา
+นะ ปะโร ปะรัง นิกุพเพถะ, นาติมัญเญถะ กัตถะจิ นัง กิญจิ, พยาโรสะนา ปะฏีฆะสัญญา, นาญญะมัญญัสสะ ทุกขะมิจเฉยยะ
+มาตา ยะถา นิยัง ปุตตัง, อายุสา เอกะปุตตะมะนุรักเข, เอวัมปิ สัพพะภูเตสุ, มานะสัมภาวะเย อะปะริมาณัง
+เมตตัญจะ สัพพะโลกัสมิง, มานะสัมภาวะเย อะปะริมาณัง, อุทธัง อะโธ จะ ติริยัญจะ, อะสัมพาธัง อะเวรัง อะสะปัตตัง
+ติฏฐัญจะรัง นิสินโน วา, สะยาโน วา ยาวะตัสสะ วิคะตะมิทโธ, เอตัง สะติง อะธิฏเฐยยะ, พรหมะเมตัง วิหารัง อิธะมาหุ
+ทิฏฐิญจะ อะนุปะคัมมะ สีละวา, ทัสสะเนนะ สัมปันโน, กาเมสุ วิเนยยะ เคธัง, นะ หิ ชาตุ คัพภะเสยยัง ปุนะเรตี-ติ`
+            }
+        ];
+
+        // ตัวแปรสถานะของแอพพลิเคชั่น
+        let currentIndex = 0;
+        let currentCount = 0;
+        let targetCount = 9;
+        let selectedBirthday = null;
+        let selectedBirthdayLabel = "";
+        let fontSize = 19;
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        // เริ่มต้น Web Audio API Context เมื่อผู้ใช้โต้ตอบครั้งแรก
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.warn("ไม่สามารถเริ่มต้น Web Audio API ได้:", e);
+            }
+        }
+
+        // ฟังก์ชันย่อยสำหรับสังเคราะห์เสียงระฆังทองเหลือง/ระฆังวัด 1 ครั้ง (Inharmonic Overtones)
+        function triggerBrassBell(startTime, baseFreq, volume, duration) {
+            // อัตราส่วนฮาร์โมนิกของระฆังทองเหลือง (Hum, Prime, Tierce, Quint, Nominal)
+            const partials = [
+                { ratio: 0.5,  amp: 0.45, decay: 1.15 }, // เสียงทุ้มกังวาน (Hum tone)
+                { ratio: 1.0,  amp: 1.00, decay: 1.00 }, // เสียงหลัก (Fundamental/Prime)
+                { ratio: 1.19, amp: 0.50, decay: 0.80 }, // เอกลักษณ์ระฆัง (Minor third / Tierce)
+                { ratio: 1.5,  amp: 0.30, decay: 0.65 }, // Quint
+                { ratio: 2.0,  amp: 0.42, decay: 0.55 }, // Nominal
+                { ratio: 2.75, amp: 0.16, decay: 0.35 }  // เสียงกระทบโลหะเบาๆ ช่วงต้น
+            ];
+
+            // กรองเสียงแหลมออกเล็กน้อยเพื่อความนุ่มนวลอบอุ่น
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(baseFreq * 6, startTime);
+            filter.frequency.exponentialRampToValueAtTime(baseFreq * 2.5, startTime + duration * 0.7);
+            filter.connect(audioCtx.destination);
+
+            partials.forEach(p => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq * p.ratio, startTime);
+
+                const pPeak = volume * p.amp;
+                const pDuration = duration * p.decay;
+
+                gain.gain.setValueAtTime(0.0001, startTime);
+                gain.gain.linearRampToValueAtTime(pPeak, startTime + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + pDuration);
+
+                osc.connect(gain);
+                gain.connect(filter);
+                osc.start(startTime);
+                osc.stop(startTime + pDuration + 0.1);
+            });
+        }
+
+        // เปิด/ปิดเสียง พร้อมอัปเดตไอคอน ข้อความ และสีปุ่มให้ชัดเจน
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            const label = document.getElementById('label-sound');
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+
+            if (soundEnabled) {
+                label.textContent = 'เปิดเสียงระฆัง';
+                btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gold-300/25 border border-gold-400/60 text-gold-700 hover:bg-gold-300/40 transition-all shadow-sm font-medium text-[11px] cursor-pointer';
+                playBellSound(false);
+            } else {
+                label.textContent = 'ปิดเสียง';
+                btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-cream-200/80 border border-cream-300 text-earth-600 hover:bg-cream-200 transition-all shadow-sm font-medium text-[11px] cursor-pointer';
+            }
+        }
+
+        // สังเคราะห์เสียงระฆังวัด/ระฆังทองเหลือง ด้วย Web Audio API
+        function playBellSound(isComplete = false) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                
+                if (!isComplete) {
+                    // เสียงระฆังเคาะเบาๆ กังวานสั้นๆ เมื่อกดนับรอบ (+1)
+                    triggerBrassBell(now, 440, 0.16, 2.2);
+                } else {
+                    // เสียงระฆังใหญ่ดังกังวานยาวนุ่มนวล 3 ครั้ง เมื่อสวดครบตามเป้าหมาย
+                    triggerBrassBell(now, 293.66, 0.22, 4.5);        // ครั้งที่ 1 (D4 ทุ้มนุ่ม)
+                    triggerBrassBell(now + 1.15, 293.66, 0.20, 4.5); // ครั้งที่ 2
+                    triggerBrassBell(now + 2.30, 293.66, 0.24, 5.5); // ครั้งที่ 3 กังวานยาวปิดท้าย
+                }
+            } catch (err) {
+                console.warn("ไม่สามารถเล่นเสียงระฆังได้:", err);
+            }
+        }
+
+        // สร้างแท็บเมนูเลือกบทสวดมนต์
+        function renderTabs() {
+            const container = document.getElementById('chant-tabs');
+            container.innerHTML = '';
+            chants.forEach((chant, index) => {
+                const btn = document.createElement('button');
+                const isActive = index === currentIndex;
+                btn.onclick = () => selectChant(index);
+                btn.className = `w-full px-2.5 py-2 rounded-xl text-xs font-medium text-center transition-all border truncate ${
+                    isActive 
+                    ? 'bg-gradient-to-r from-gold-400 to-gold-500 text-white border-gold-500 shadow-sm font-semibold' 
+                    : 'bg-cream-100 text-earth-700 border-cream-200 hover:bg-cream-200'
+                }`;
+                btn.textContent = `${index + 1}. ${chant.shortTitle}`;
+                btn.title = chant.title;
+                container.appendChild(btn);
+            });
+        }
+
+        // เลือกบทสวด
+        function selectChant(index) {
+            currentIndex = index;
+            const chant = chants[index];
+            
+            document.getElementById('chant-number').textContent = chant.id;
+            document.getElementById('chant-title').textContent = chant.title;
+            document.getElementById('chant-text').textContent = chant.content;
+
+            // แสดง/ซ่อน ปุ่มเลือกตามกำลังวัน (เฉพาะบทพระสีวลี)
+            const bdayContainer = document.getElementById('birthday-presets-container');
+            if (chant.hasBirthdayPresets) {
+                bdayContainer.classList.remove('hidden');
+            } else {
+                bdayContainer.classList.add('hidden');
+            }
+
+            // รีเซ็ตจำนวนรอบและตั้งค่าเริ่มต้น
+            currentCount = 0;
+            selectedBirthday = null;
+            selectedBirthdayLabel = "";
+            targetCount = chant.defaultTarget;
+            document.getElementById('custom-target').value = targetCount;
+
+            renderTabs();
+            updateUI();
+            
+            // เลื่อนหน้าจอขึ้นด้านบนเบาๆ เมื่อเปลี่ยนบท
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // เลือกจำนวนจบตามกำลังวัน (สำหรับคาถาพระสีวลี) พร้อมรีเซ็ตตัวนับและไฮไลต์ปุ่ม
+        function selectBirthdayPreset(dayKey, val, dayLabel) {
+            selectedBirthday = dayKey;
+            selectedBirthdayLabel = dayLabel || "";
+            targetCount = parseInt(val, 10) || 1;
+            currentCount = 0;
+            document.getElementById('custom-target').value = targetCount;
+            updateUI();
+        }
+
+        // ตั้งค่าจำนวนรอบเป้าหมายจากปุ่มลัด
+        function setTarget(val) {
+            selectedBirthday = null;
+            selectedBirthdayLabel = "";
+            targetCount = parseInt(val, 10) || 1;
+            document.getElementById('custom-target').value = targetCount;
+            if (currentCount > targetCount) {
+                currentCount = targetCount;
+            }
+            updateUI();
+        }
+
+        // ตั้งค่าจำนวนรอบจากช่องกรอกเอง
+        function setTargetFromInput(val) {
+            const parsed = parseInt(val, 10);
+            if (!isNaN(parsed) && parsed >= 1) {
+                selectedBirthday = null;
+                selectedBirthdayLabel = "";
+                targetCount = parsed;
+                if (currentCount > targetCount) {
+                    currentCount = targetCount;
+                }
+                updateUI();
+            }
+        }
+
+        // ปรับปรุงสไตล์ปุ่มลัดที่ถูกเลือก และ Progress Bar
+        function updateUI() {
+            document.getElementById('current-count').textContent = currentCount;
+            document.getElementById('target-count').textContent = targetCount;
+
+            const pct = Math.min(100, Math.round((currentCount / targetCount) * 100));
+            const progressBar = document.getElementById('progress-bar');
+            progressBar.style.width = `${pct}%`;
+
+            const isComplete = currentCount >= targetCount;
+            const isLastChant = currentIndex === chants.length - 1;
+            const nextIdx = (currentIndex + 1) % chants.length;
+            const nextChant = chants[nextIdx];
+            const nextBtnLabel = isLastChant
+                ? `กลับไปบทแรก: ${nextChant.shortTitle} ↺`
+                : `ไปบทถัดไป: ${nextChant.shortTitle} →`;
+
+            const statusText = document.getElementById('status-text');
+            if (currentCount === 0) {
+                statusText.textContent = selectedBirthdayLabel 
+                    ? `กำลังวัน: ${selectedBirthdayLabel} (${targetCount} จบ)` 
+                    : "พร้อมเริ่มสวดมนต์";
+            } else if (isComplete) {
+                statusText.textContent = isLastChant 
+                    ? "สวดครบทุกบทแล้ว สาธุ 🙏" 
+                    : "ครบตามเป้าหมายแล้ว สาธุ 🙏";
+            } else {
+                statusText.textContent = `กำลังสวด... (${pct}%)`;
+            }
+
+            // สลับปุ่ม +1 กับปุ่มไปบทถัดไปในแถบควบคุมด้านล่าง
+            const btnInc = document.getElementById('btn-increment');
+            const btnNextBar = document.getElementById('btn-next-chant-bar');
+            const btnNextBarText = document.getElementById('btn-next-chant-bar-text');
+            if (btnInc && btnNextBar && btnNextBarText) {
+                if (isComplete) {
+                    btnInc.classList.add('hidden');
+                    btnNextBar.classList.remove('hidden');
+                    btnNextBar.classList.add('flex');
+                    btnNextBarText.textContent = nextBtnLabel;
+                    progressBar.className = "h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-300 ease-out";
+                } else {
+                    btnInc.classList.remove('hidden');
+                    btnNextBar.classList.add('hidden');
+                    btnNextBar.classList.remove('flex');
+                    progressBar.className = "h-full bg-gradient-to-r from-gold-400 to-gold-500 rounded-full transition-all duration-300 ease-out";
+                }
+            }
+
+            // อัปเดตข้อความแนะนำในส่วนกำลังวัน
+            const hintEl = document.getElementById('selected-day-hint');
+            if (hintEl) {
+                hintEl.textContent = selectedBirthdayLabel 
+                    ? `เลือกแล้ว: ${selectedBirthdayLabel} (${targetCount} จบ)` 
+                    : "แตะเลือกวันเพื่อตั้งรอบและเริ่มนับใหม่";
+            }
+
+            // ไฮไลต์ปุ่มลัดมาตรฐานที่ตรงกับ targetCount
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const val = parseInt(btn.getAttribute('data-val'), 10);
+                if (val === targetCount && !selectedBirthday) {
+                    btn.className = "preset-btn py-1.5 rounded-xl text-xs font-bold border bg-gold-400 text-white border-gold-500 shadow-sm transition-all text-center";
+                } else {
+                    btn.className = "preset-btn py-1.5 rounded-xl text-xs font-medium border bg-cream-100 text-earth-700 border-cream-200 hover:bg-cream-200 transition-all text-center";
+                }
+            });
+
+            // ไฮไลต์ปุ่มกำลังวันที่ถูกเลือก (สำหรับคาถาพระสีวลี)
+            document.querySelectorAll('.bday-btn').forEach(btn => {
+                const day = btn.getAttribute('data-day');
+                const badge = btn.querySelector('.bday-badge');
+                if (day === selectedBirthday) {
+                    btn.className = "bday-btn px-2.5 py-2 rounded-xl text-xs bg-gradient-to-r from-gold-400 to-gold-500 border border-gold-500 text-white font-semibold shadow-md ring-2 ring-gold-300/70 transition-all flex justify-between items-center";
+                    if (badge) badge.className = "font-bold text-white bday-badge shrink-0";
+                } else {
+                    btn.className = "bday-btn px-2.5 py-2 rounded-xl text-xs bg-cream-100 hover:bg-gold-300/25 border border-cream-300 text-earth-800 transition-all flex justify-between items-center shadow-sm";
+                    if (badge) badge.className = "font-bold text-gold-700 bday-badge shrink-0";
+                }
+            });
+        }
+
+        // เพิ่มจำนวนรอบ +1
+        function incrementCount() {
+            initAudio();
+            if (currentCount < targetCount) {
+                currentCount++;
+                updateUI();
+                
+                if (currentCount === targetCount) {
+                    playBellSound(true);
+                    showCompleteModal();
+                } else {
+                    playBellSound(false);
+                }
+            } else {
+                // หากครบแล้วยังกดซ้ำ ให้แสดง Modal สาธุอีกครั้ง
+                playBellSound(true);
+                showCompleteModal();
+            }
+        }
+
+        // ลดจำนวนรอบ -1
+        function decrementCount() {
+            if (currentCount > 0) {
+                currentCount--;
+                updateUI();
+            }
+        }
+
+        // รีเซ็ตจำนวนรอบ
+        function resetCount() {
+            currentCount = 0;
+            updateUI();
+        }
+
+        // ปรับขนาดตัวอักษรบทสวด
+        function changeFontSize(delta) {
+            const newSize = fontSize + delta;
+            if (newSize >= 14 && newSize <= 36) {
+                fontSize = newSize;
+                document.getElementById('chant-text').style.fontSize = `${fontSize}px`;
+            }
+        }
+
+        // แสดง Modal สาธุ
+        function showCompleteModal() {
+            const chant = chants[currentIndex];
+            const isLastChant = currentIndex === chants.length - 1;
+            const nextIdx = (currentIndex + 1) % chants.length;
+            const nextChant = chants[nextIdx];
+            const dayNote = selectedBirthdayLabel ? ` (${selectedBirthdayLabel})` : "";
+            document.getElementById('modal-summary').textContent = `${chant.title}${dayNote} จำนวน ${targetCount} รอบ`;
+            
+            const btnNextModal = document.getElementById('btn-next-chant-modal');
+            if (btnNextModal) {
+                btnNextModal.textContent = isLastChant
+                    ? `กลับไปบทแรก: ${nextChant.shortTitle} ↺`
+                    : `ไปบทถัดไป: ${nextChant.shortTitle} →`;
+            }
+
+            const modal = document.getElementById('complete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ปิด Modal
+        function closeModal() {
+            const modal = document.getElementById('complete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ไปบทถัดไปจากแถบควบคุมด้านล่าง
+        function goToNextChant() {
+            const nextIdx = (currentIndex + 1) % chants.length;
+            selectChant(nextIdx);
+        }
+
+        // เริ่มสวดบทเดิมใหม่จาก Modal
+        function restartFromModal() {
+            resetCount();
+            closeModal();
+        }
+
+        // ไปบทสวดถัดไปจาก Modal
+        function nextChantFromModal() {
+            closeModal();
+            goToNextChant();
+        }
+
+        // ปิด Modal
+        function closeModal() {
+            const modal = document.getElementById('complete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // เริ่มสวดบทเดิมใหม่จาก Modal
+        function restartFromModal() {
+            resetCount();
+            closeModal();
+        }
+
+        // ไปบทสวดถัดไปจาก Modal
+        function nextChantFromModal() {
+            closeModal();
+            const nextIdx = (currentIndex + 1) % chants.length;
+            selectChant(nextIdx);
+        }
+
+        // เริ่มต้นแอพพลิเคชั่นเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener('DOMContentLoaded', () => {
+            selectChant(0);
+        });
+    </script>
+</body>
+</html>
